@@ -75,8 +75,8 @@ export const NOEL = {
   messageSuite: "Offrez du soin à toute la famille",
   /** Images (chemin sans extension : le site charge le .webp et le .jpg). Pour en changer : remplacer la ligne, et déposer les fichiers dans public/images/. */
   images: {
-    heroPc: "/images/hero-pc", // héros ordinateur (1600 x 893)
-    heroMobile: "/images/hero-mobile", // héros mobile (1194 x 1492)
+    heroPc: "/images/hero-noel-pc", // héros ordinateur (2400 x 1339)
+    heroMobile: "/images/hero-noel-mobile", // héros mobile (1200 x 1499)
     cadeaux: null as string | null, // image « Famille réunie autour des cadeaux de Noël » (chemin sans extension, ex. "/images/noel-cadeaux") ; null = fond vert sans photo
   },
 };

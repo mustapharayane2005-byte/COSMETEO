@@ -4,7 +4,7 @@ import Icon, { type IconName } from "@/components/ui/Icon";
 import { hero } from "@/data/home";
 import { NOEL, noelActif } from "@/data/site";
 
-const NOEL_ALT = "Famille africaine souriante, réunie à Noël";
+const NOEL_ALT = "Famille africaine souriante à Noël";
 
 const chipIcons: IconName[] = ["leaf", "cross", "truck", "shield"];
 
@@ -27,7 +27,7 @@ export default function Hero() {
   const noel = noelActif();
   return (
     <section
-      className={`relative bg-[#F8F5F0] ${noel ? "lg:bg-[#F3EADD] " : ""}lg:relative lg:m-4 lg:h-[clamp(460px,44vw,640px)] lg:overflow-hidden lg:rounded-3xl`}
+      className={`relative ${noel ? "bg-[#FCF1EA]" : "bg-[#F8F5F0]"} lg:relative lg:m-4 lg:h-[clamp(460px,44vw,640px)] lg:overflow-hidden lg:rounded-3xl`}
       aria-labelledby="hero-title"
     >
       <div
@@ -46,8 +46,8 @@ export default function Hero() {
             <img
               src={`${NOEL.images.heroPc}.jpg`}
               alt={NOEL_ALT}
-              width={1600}
-              height={893}
+              width={2400}
+              height={1339}
               fetchPriority="high"
               decoding="async"
               className="absolute inset-0 size-full object-cover object-center md:object-right"
@@ -106,7 +106,7 @@ export default function Hero() {
           </span>
         </Link>
         {/* desktop : réassurance en grille 2 x 2 */}
-        <ul className={`${fade} mt-6 hidden grid-cols-2 gap-x-4 gap-y-3 lg:grid`} style={delay(0.75)}>
+        <ul className={`${fade} mt-6 ${noel ? "grid" : "hidden lg:grid"} grid-cols-2 gap-x-4 gap-y-3 text-left`} style={delay(0.75)}>
           {hero.chips.map((c, i) => (
             <li key={c} className="flex items-center gap-2">
               <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[#E8E2D9] bg-white text-[#1A1A1A]">
