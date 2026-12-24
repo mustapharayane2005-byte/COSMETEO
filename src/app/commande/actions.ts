@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getCatalogue } from "@/data/products";
 import { CHECKOUT_PRET, COMMANDE_INDISPONIBLE, COOKIE_COMMANDE } from "@/lib/checkout";
 import { getSupabaseEnv } from "@/lib/supabase/env";
+import { verifierTurnstile } from "@/lib/turnstile";
 
 export type CommandeState = { error?: string };
 
@@ -71,6 +72,11 @@ export async function passerCommande(_: CommandeState, formData: FormData): Prom
 
   const env = getSupabaseEnv();
   if (!env || !(await getCatalogue()).fromDatabase) return { error: COMMANDE_INDISPONIBLE };
+
+  // Anti-robot : vérifié en dernier, après les autres contrôles, car un jeton ne sert qu'une fois.
+  if (!(await verifierTurnstile(formData.get("cf-turnstile-response")))) {
+    return { error: "La vérification anti-robot a échoué. Patientez un instant puis réessayez." };
+  }
 
   // Client sans cache : un appel de commande ne doit jamais être mis en cache.
   const supabase = createClient(env.url, env.key, {

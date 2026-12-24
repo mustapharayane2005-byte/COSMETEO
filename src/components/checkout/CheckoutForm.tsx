@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { passerCommande, type CommandeState } from "@/app/commande/actions";
 import { useCart } from "@/components/cart/CartContext";
+import Turnstile from "@/components/checkout/Turnstile";
 import { COMMANDE_INDISPONIBLE } from "@/lib/checkout";
 import { formatPrice } from "@/lib/format";
 
@@ -106,6 +107,8 @@ export default function CheckoutForm({ disponible, uuidParSlug }: Props) {
             </Link>
           </span>
         </label>
+
+        <Turnstile essai={state} />
 
         <div aria-live="polite">
           {(state.error || incomplet) && (
