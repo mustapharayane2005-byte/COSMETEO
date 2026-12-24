@@ -1,11 +1,13 @@
 "use server";
 
 import { createClient } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCatalogue } from "@/data/products";
 import { CHECKOUT_PRET, COMMANDE_INDISPONIBLE, COOKIE_COMMANDE } from "@/lib/checkout";
 import { getSupabaseEnv } from "@/lib/supabase/env";
+import { numeroInternational } from "@/lib/admin/orders";
+import { enregistrerCommande, limiteAtteinte } from "@/lib/rate-limit";
 import { verifierTurnstile } from "@/lib/turnstile";
 
 export type CommandeState = { error?: string };
@@ -73,10 +75,16 @@ export async function passerCommande(_: CommandeState, formData: FormData): Prom
   const env = getSupabaseEnv();
   if (!env || !(await getCatalogue()).fromDatabase) return { error: COMMANDE_INDISPONIBLE };
 
-  // Anti-robot : vérifié en dernier, après les autres contrôles, car un jeton ne sert qu'une fois.
-  if (!(await verifierTurnstile(formData.get("cf-turnstile-response")))) {
-    return { error: "La vérification anti-robot a échoué. Patientez un instant puis réessayez." };
-  }
+  // Limite par numéro (au mieux, en mémoire) : contrôlée avant Turnstile pour ne pas consommer le jeton pour rien.
+  const cleTelephone = numeroInternational(phone);
+  if (limiteAtteinte(cleTelephone)) return { error: "Trop de commandes avec ce numéro en peu de temps. Réessayez plus tard ou contactez-nous." };
+
+  // Anti-robot : AVANT create_order, après les autres contrôles (un jeton ne sert qu'une fois).
+  const entetes = await headers();
+  const ip = entetes.get("x-forwarded-for")?.split(",")[0]?.trim() || entetes.get("x-real-ip") || null;
+  const verification = await verifierTurnstile(formData.get("cf-turnstile-response"), ip);
+  if (verification === "indisponible") return { error: "Commande momentanément indisponible" };
+  if (verification !== "ok") return { error: "Vérification anti-robot échouée, réessayez" };
 
   // Client sans cache : un appel de commande ne doit jamais être mis en cache.
   const supabase = createClient(env.url, env.key, {
@@ -94,6 +102,8 @@ export async function passerCommande(_: CommandeState, formData: FormData): Prom
 
   const res = (Array.isArray(data) ? data[0] : data) as { order_number?: string | number; total_xof?: number } | null;
   if (!res || res.order_number == null) return { error: "La commande n'a pas pu être confirmée. Contactez-nous avant de réessayer." };
+
+  enregistrerCommande(cleTelephone);
 
   // Numéro et total (calculés par la base) transmis à la page de confirmation par un cookie court : ni lisible ni modifiable par le navigateur.
   (await cookies()).set(COOKIE_COMMANDE, JSON.stringify({ n: res.order_number, t: res.total_xof ?? null }), {

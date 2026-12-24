@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { passerCommande, type CommandeState } from "@/app/commande/actions";
 import { useCart } from "@/components/cart/CartContext";
-import Turnstile from "@/components/checkout/Turnstile";
+import Turnstile, { TURNSTILE_ACTIF } from "@/components/checkout/Turnstile";
 import { COMMANDE_INDISPONIBLE } from "@/lib/checkout";
 import { formatPrice } from "@/lib/format";
 
@@ -17,6 +17,7 @@ type Props = { disponible: boolean; uuidParSlug: Record<string, string> };
 export default function CheckoutForm({ disponible, uuidParSlug }: Props) {
   const { lines, subtotal, count } = useCart();
   const [state, action, pending] = useActionState<CommandeState, FormData>(passerCommande, {});
+  const [jeton, setJeton] = useState<string | null>(null);
 
   if (!disponible) {
     return (
@@ -108,7 +109,7 @@ export default function CheckoutForm({ disponible, uuidParSlug }: Props) {
           </span>
         </label>
 
-        <Turnstile essai={state} />
+        <Turnstile essai={state} onJeton={setJeton} />
 
         <div aria-live="polite">
           {(state.error || incomplet) && (
@@ -120,7 +121,7 @@ export default function CheckoutForm({ disponible, uuidParSlug }: Props) {
 
         <button
           type="submit"
-          disabled={pending || incomplet}
+          disabled={pending || incomplet || (TURNSTILE_ACTIF && !jeton)}
           className="mt-6 min-h-12 w-full rounded-full bg-[#173C32] text-[1.125rem] font-semibold uppercase tracking-[0.02em] text-white disabled:opacity-60"
         >
           {pending ? "Envoi…" : "Valider la commande"}
