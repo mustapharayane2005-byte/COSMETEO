@@ -4,13 +4,13 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 export const REVALIDATE_SECONDS = 60;
 
 /**
- * Client Supabase côté serveur, lecture publique (clé anon, RLS) : catégories et produits actifs.
+ * Client Supabase côté serveur, lecture publique (clé publishable, RLS) : catégories et produits actifs.
  * Renvoie null si les variables d'environnement manquent : l'appelant utilise alors le repli (products.json).
- * Aucune clé secrète ici : uniquement NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_ANON_KEY.
+ * Aucune clé secrète ici : uniquement NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.
  */
 export function createCatalogueClient(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return null;
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
