@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireRole } from "@/lib/admin/auth";
 import { formatPrice } from "@/lib/format";
 
 type Props = { searchParams: Promise<{ q?: string | string[]; f?: string | string[] }> };
@@ -56,7 +56,7 @@ function Etat({ p }: { p: Row }) {
 }
 
 export default async function AdminProduitsPage({ searchParams }: Props) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin");
   const { count: nouvelles } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "new");
   const sp = await searchParams;
   const q = un(sp.q).trim().slice(0, 80);

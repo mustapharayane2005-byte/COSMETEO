@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import OrderForm from "@/components/admin/OrderForm";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireRole } from "@/lib/admin/auth";
 import { dateCommande, numeroInternational, statutClasse, statutLabel, type OrderRow } from "@/lib/admin/orders";
 import { formatPrice } from "@/lib/format";
 
@@ -11,7 +11,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Item = { id: string; product_name: string; unit_price_xof: number; quantity: number };
 
 export default async function CommandePage({ params }: Props) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin", "staff");
   const { id } = await params;
   if (!UUID.test(id)) notFound();
 

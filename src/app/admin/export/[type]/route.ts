@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireRole } from "@/lib/admin/auth";
 import { regrouperClients } from "@/lib/admin/clients";
 import { versCsv, type Cellule } from "@/lib/admin/csv";
 import { lirePages } from "@/lib/admin/data";
@@ -14,7 +14,7 @@ type Produit = { name: string; brand: string | null; price_xof: number | null; s
 
 /** Export CSV (Excel en français). Réservé à l'admin connecté ; `commandes` et `lignes` suivent la période (?p=…&debut=…&fin=…). */
 export async function GET(request: Request, { params }: { params: Promise<{ type: string }> }) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin");
   const { type } = await params;
   if (!TYPES.includes(type as Type)) return new Response("Export inconnu", { status: 404 });
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireRole } from "@/lib/admin/auth";
 import { regrouperClients } from "@/lib/admin/clients";
 import { lirePages } from "@/lib/admin/data";
 import { COLONNES_LISTE, correspond, dateCommande, type OrderRow } from "@/lib/admin/orders";
@@ -8,7 +8,7 @@ import { formatPrice } from "@/lib/format";
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
 export default async function ClientsPage({ searchParams }: Props) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin", "staff");
   const q = (([] as (string | undefined)[]).concat((await searchParams).q)[0] ?? "").trim().slice(0, 80);
 
   let commandes: OrderRow[];

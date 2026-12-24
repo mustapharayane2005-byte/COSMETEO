@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireRole } from "@/lib/admin/auth";
 import { lirePages } from "@/lib/admin/data";
 import { COLONNES_LISTE, correspond, dateCommande, statutClasse, statutLabel, STATUTS, type OrderRow } from "@/lib/admin/orders";
 import { formatPrice } from "@/lib/format";
@@ -8,7 +8,7 @@ type Props = { searchParams: Promise<{ q?: string | string[]; f?: string | strin
 const un = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 export default async function CommandesPage({ searchParams }: Props) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin", "staff");
   const sp = await searchParams;
   const q = un(sp.q).trim().slice(0, 80);
   const f = STATUTS.some((s) => s.id === un(sp.f)) ? un(sp.f) : "tous";

@@ -2,7 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireRole } from "@/lib/admin/auth";
 import { createSessionClient } from "@/lib/supabase/session";
 import { brands } from "@/data/brands";
 import { PAIEMENTS, STATUTS } from "@/lib/admin/orders";
@@ -24,8 +24,14 @@ export async function login(_: ActionState, formData: FormData): Promise<ActionS
   const generique = { error: "Identifiants incorrects" };
   if (!email || !password || email.length > 254 || password.length > 200 || !getSupabaseEnv()) return generique;
   const supabase = await createSessionClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return generique;
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) return generique;
+  // Compte sans rôle (ni admin ni équipe) : refusé avec le même message générique, session effacée.
+  const { data: ligne } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id).maybeSingle();
+  if (ligne?.role !== "admin" && ligne?.role !== "staff") {
+    await supabase.auth.signOut();
+    return generique;
+  }
   redirect("/admin");
 }
 
@@ -132,7 +138,7 @@ async function lireProduit(supabase: Supabase, formData: FormData): Promise<{ er
 }
 
 export async function updateProduct(_: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin");
 
   const id = String(formData.get("id") ?? "");
   if (!UUID.test(id)) return { error: "Produit introuvable." };
@@ -161,7 +167,7 @@ async function slugLibre(supabase: Supabase, base: string): Promise<string> {
 }
 
 export async function createProduct(_: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin");
 
   const lu = await lireProduit(supabase, formData);
   if ("error" in lu) return lu;
@@ -210,7 +216,7 @@ function photoValide(url: string): boolean {
 
 /** Enregistre la photo déjà envoyée dans le bucket : image_url = URL publique, image_provisional = false. */
 export async function setProductImage(id: string, url: string): Promise<ActionState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin");
   if (!UUID.test(id) || !photoValide(url)) return { error: "Adresse de photo refusée." };
   const { data, error } = await supabase
     .from("products")
@@ -224,7 +230,7 @@ export async function setProductImage(id: string, url: string): Promise<ActionSt
 
 /** Statut, état et mode de paiement d'une commande (pas de suppression). */
 export async function updateOrder(_: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin", "staff");
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "");
   const paymentStatus = String(formData.get("payment_status") ?? "");

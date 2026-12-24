@@ -4,18 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LIENS = [
-  { href: "/admin/tableau-de-bord", label: "Tableau de bord", exact: false },
-  { href: "/admin", label: "Produits", exact: true },
-  { href: "/admin/commandes", label: "Commandes", exact: false },
-  { href: "/admin/clients", label: "Clients", exact: false },
+  { href: "/admin/tableau-de-bord", label: "Tableau de bord", exact: false, staff: false },
+  { href: "/admin", label: "Produits", exact: true, staff: false },
+  { href: "/admin/commandes", label: "Commandes", exact: false, staff: true },
+  { href: "/admin/clients", label: "Clients", exact: false, staff: true },
 ];
 
 /** Menu de l'admin ; la pastille indique le nombre de commandes « Nouvelle ». */
-export default function AdminNav({ nouvelles }: { nouvelles: number }) {
+export default function AdminNav({ nouvelles, role }: { nouvelles: number; role: "admin" | "staff" }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Administration" className="mb-6 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-      {LIENS.map((l) => {
+      {LIENS.filter((l) => role === "admin" || l.staff).map((l) => {
         const actif = l.exact ? pathname === l.href || pathname.startsWith("/admin/produits") : pathname.startsWith(l.href);
         return (
           <Link

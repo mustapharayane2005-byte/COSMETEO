@@ -1,10 +1,10 @@
 import Link from "next/link";
 import NewProduct from "@/components/admin/NewProduct";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireRole } from "@/lib/admin/auth";
 import { listeMarques } from "@/lib/admin/brands";
 
 export default async function NewProductPage() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin");
   const [cats, brands] = await Promise.all([supabase.from("categories").select("id, name").order("name"), listeMarques(supabase)]);
   return (
     <>

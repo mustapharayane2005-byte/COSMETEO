@@ -1,6 +1,6 @@
 import Link from "next/link";
 import PeriodeCustom from "@/components/admin/PeriodeCustom";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireRole } from "@/lib/admin/auth";
 import { lirePages } from "@/lib/admin/data";
 import { numeroInternational, statutClasse, STATUTS } from "@/lib/admin/orders";
 import { ilYa24h, jourFr, PRESETS, resoudrePeriode } from "@/lib/admin/periode";
@@ -22,7 +22,7 @@ function Chiffre({ label, valeur, aide }: { label: string; valeur: string; aide?
 }
 
 export default async function TableauDeBordPage({ searchParams }: Props) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin");
   const periode = resoudrePeriode(await searchParams);
   const il24h = ilYa24h();
 

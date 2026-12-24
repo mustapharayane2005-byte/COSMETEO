@@ -4,7 +4,7 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 
 /**
  * Proxy (ex-middleware) limité à /admin : rafraîchit la session Supabase (cookies) et renvoie vers /admin/login sans session.
- * Première barrière seulement : chaque page et chaque Server Action revérifient l'utilisateur (requireAdmin).
+ * Première barrière seulement : chaque page et chaque Server Action revérifient l'utilisateur (requireRole : session ET rôle).
  */
 export async function proxy(request: NextRequest) {
   const login = request.nextUrl.pathname === "/admin/login";

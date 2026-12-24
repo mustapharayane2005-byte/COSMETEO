@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireRole } from "@/lib/admin/auth";
 import { lirePages } from "@/lib/admin/data";
 import { COLONNES_LISTE, compteDansCA, dateCommande, numeroInternational, statutClasse, statutLabel, type OrderRow } from "@/lib/admin/orders";
 import { formatPrice } from "@/lib/format";
@@ -8,7 +8,7 @@ import { formatPrice } from "@/lib/format";
 type Props = { params: Promise<{ phone: string }> };
 
 export default async function ClientPage({ params }: Props) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin", "staff");
   const { phone } = await params;
   if (!/^\d{6,15}$/.test(phone)) notFound();
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import PhotoUploader from "@/components/admin/PhotoUploader";
 import ProductForm from "@/components/admin/ProductForm";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireRole } from "@/lib/admin/auth";
 import { listeMarques } from "@/lib/admin/brands";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ cree?: string }> };
@@ -10,7 +10,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ cree?: s
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function EditProductPage({ params, searchParams }: Props) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireRole("admin");
   const { id } = await params;
   const cree = (await searchParams).cree === "1";
   if (!UUID.test(id)) notFound();

@@ -5,8 +5,8 @@ import { login, type ActionState } from "@/app/admin/actions";
 
 const champ = "mt-1 block min-h-12 w-full rounded-xl border border-[#d8d2c8] bg-white px-4 text-base";
 
-export default function LoginForm() {
-  const [state, action, pending] = useActionState<ActionState, FormData>(login, {});
+export default function LoginForm({ erreurInitiale }: { erreurInitiale?: string }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(login, { error: erreurInitiale });
   return (
     <form action={action} className="grid gap-4 rounded-2xl bg-white p-6 shadow-sm">
       <label className="text-sm font-medium">
