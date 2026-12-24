@@ -5,6 +5,8 @@ import raw from "./products.json";
 
 /** Un produit sous la forme de src/data/products.json (colonne `stock` : « disponible » ou « indisponible »). */
 export type CatalogueEntry = {
+  /** Identifiant (uuid) de la ligne Supabase ; absent dans le repli products.json. */
+  uuid?: string;
   id: string;
   slug: string;
   name: string;
@@ -69,6 +71,7 @@ function toEntry(r: ProductRow, slugParCategorie: Map<string, string>): Catalogu
   poser("preoccupation", liste(r.concern));
   const aTags = Object.keys(tags).length > 0;
   return {
+    uuid: r.id,
     id: r.legacy_id ?? r.id,
     slug: r.slug,
     name: r.name,

@@ -11,6 +11,8 @@ export type CartLine = {
   /** slug, ou slug::variante. */
   id: string;
   slug: string;
+  /** Identifiant (uuid) du produit en base : sert à la commande. Absent des anciens paniers et du repli products.json. */
+  productId?: string;
   name: string;
   brand: string;
   price: number;
@@ -32,6 +34,7 @@ type CartValue = {
   closeCart: () => void;
   addItem: (product: Product, options?: AddOptions) => void;
   setQty: (id: string, qty: number) => void;
+  clear: () => void;
 };
 
 const STORAGE_KEY = "cosmeteo-cart-v1";
@@ -69,10 +72,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const id = variant ? `${p.slug}::${variant}` : p.slug;
     setLines((prev) => {
       const found = prev.find((l) => l.id === id);
-      if (found) return prev.map((l) => (l.id === id ? { ...l, qty: l.qty + qty } : l));
+      if (found) return prev.map((l) => (l.id === id ? { ...l, qty: l.qty + qty, productId: l.productId ?? p.uuid } : l));
       return [
         ...prev,
-        { id, slug: p.slug, name: p.name, brand: p.brand, price: p.price ?? 0, image: p.images[0], art: p.art, tone: p.tone, variant, qty },
+        { id, slug: p.slug, productId: p.uuid, name: p.name, brand: p.brand, price: p.price ?? 0, image: p.images[0], art: p.art, tone: p.tone, variant, qty },
       ];
     });
     if (openDrawer) setOpen(true);
@@ -81,6 +84,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const setQty = useCallback((id: string, qty: number) => {
     setLines((prev) => (qty <= 0 ? prev.filter((l) => l.id !== id) : prev.map((l) => (l.id === id ? { ...l, qty } : l))));
   }, []);
+
+  const clear = useCallback(() => setLines([]), []);
 
   const value = useMemo<CartValue>(
     () => ({
@@ -92,8 +97,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       closeCart: () => setOpen(false),
       addItem,
       setQty,
+      clear,
     }),
-    [lines, isOpen, addItem, setQty],
+    [lines, isOpen, addItem, setQty, clear],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

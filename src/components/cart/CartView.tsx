@@ -4,13 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import Icon from "@/components/ui/Icon";
 import Media from "@/components/ui/Media";
+import { CHECKOUT_PRET, COMMANDE_INDISPONIBLE } from "@/lib/checkout";
 import { formatPrice } from "@/lib/format";
 import { useCart } from "./CartContext";
 
-const CHECKOUT_PRET = false;
-
 /** Contenu de la page /panier (même état que le tiroir). */
-export default function CartView() {
+export default function CartView({ commandePossible = false }: { commandePossible?: boolean }) {
   const { lines, subtotal, count, setQty } = useCart();
   const [accepte, setAccepte] = useState(false);
 
@@ -95,14 +94,29 @@ export default function CartView() {
             </Link>
           </span>
         </label>
-        {/* Checkout : à brancher (Mobile Money / carte). Passer CHECKOUT_PRET à true une fois la validation reliée au paiement. */}
-        <button
-          type="button"
-          disabled={!accepte || !CHECKOUT_PRET}
-          className="mt-6 min-h-12 w-full cursor-not-allowed rounded-full border border-green text-[1.125rem] font-semibold uppercase tracking-[0.02em] text-green opacity-60"
-        >
-          Commander — Bientôt disponible
-        </button>
+        {/* Commande : CHECKOUT_PRET (src/lib/checkout.ts) à true une fois la validation faite. */}
+        {CHECKOUT_PRET && commandePossible ? (
+          accepte ? (
+            <Link href="/commande" className="mt-6 flex min-h-12 w-full items-center justify-center rounded-full bg-[#173C32] text-[1.125rem] font-semibold uppercase tracking-[0.02em] text-white">
+              Commander
+            </Link>
+          ) : (
+            <button type="button" disabled className="mt-6 min-h-12 w-full cursor-not-allowed rounded-full border border-green text-[1.125rem] font-semibold uppercase tracking-[0.02em] text-green opacity-60">
+              Commander
+            </button>
+          )
+        ) : (
+          <>
+            <button type="button" disabled className="mt-6 min-h-12 w-full cursor-not-allowed rounded-full border border-green text-[1.125rem] font-semibold uppercase tracking-[0.02em] text-green opacity-60">
+              Commander — Bientôt disponible
+            </button>
+            {CHECKOUT_PRET && (
+              <p role="alert" className="mt-3 text-sm">
+                {COMMANDE_INDISPONIBLE}.
+              </p>
+            )}
+          </>
+        )}
       </aside>
     </div>
   );

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/auth";
 import { createSessionClient } from "@/lib/supabase/session";
 import { brands } from "@/data/brands";
+import { PAIEMENTS, STATUTS } from "@/lib/admin/orders";
 import { slugify } from "@/lib/slug";
 import { getSupabaseEnv, PRODUCT_IMAGES_BUCKET } from "@/lib/supabase/env";
 
@@ -219,4 +220,26 @@ export async function setProductImage(id: string, url: string): Promise<ActionSt
   if (error || !data || data.length === 0) return { error: "Photo envoyée, mais l'enregistrement a échoué. Réessayez." };
   rafraichirSite(data[0].slug);
   return { ok: "Photo enregistrée." };
+}
+
+/** Statut, état et mode de paiement d'une commande (pas de suppression). */
+export async function updateOrder(_: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const status = String(formData.get("status") ?? "");
+  const paymentStatus = String(formData.get("payment_status") ?? "");
+  const paymentMethod = String(formData.get("payment_method") ?? "");
+  if (!UUID.test(id)) return { error: "Commande introuvable." };
+  if (!STATUTS.some((s) => s.id === status)) return { error: "Statut inconnu." };
+  if (!PAIEMENTS.some((p) => p.id === paymentStatus)) return { error: "État de paiement inconnu." };
+  if (!/^[a-z_]{2,30}$/.test(paymentMethod)) return { error: "Mode de paiement inconnu." };
+
+  const { data, error } = await supabase
+    .from("orders")
+    .update({ status, payment_status: paymentStatus, payment_method: paymentMethod, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("id");
+  if (error || !data || data.length === 0) return { error: "Enregistrement refusé. Reconnectez-vous puis réessayez." };
+  revalidatePath("/admin", "layout");
+  return { ok: "Commande mise à jour." };
 }

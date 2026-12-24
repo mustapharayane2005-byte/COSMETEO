@@ -57,6 +57,7 @@ function Etat({ p }: { p: Row }) {
 
 export default async function AdminProduitsPage({ searchParams }: Props) {
   const { supabase } = await requireAdmin();
+  const { count: nouvelles } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "new");
   const sp = await searchParams;
   const q = un(sp.q).trim().slice(0, 80);
   const f: FiltreId = FILTRES.some((x) => x.id === un(sp.f)) ? (un(sp.f) as FiltreId) : "tous";
@@ -84,6 +85,14 @@ export default async function AdminProduitsPage({ searchParams }: Props) {
 
   return (
     <>
+      {(nouvelles ?? 0) > 0 && (
+        <Link href="/admin/commandes?f=new" className="mb-4 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-[#fff1d6] px-4 py-3 font-semibold text-[#8a5a00]">
+          <span>
+            {nouvelles} nouvelle{(nouvelles ?? 0) > 1 ? "s" : ""} commande{(nouvelles ?? 0) > 1 ? "s" : ""} à traiter
+          </span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
       <Link href="/admin/produits/nouveau" className="mb-4 flex min-h-12 items-center justify-center rounded-full bg-[#173c32] px-6 text-base font-semibold text-white md:inline-flex">
         + Ajouter un produit
       </Link>

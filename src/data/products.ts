@@ -20,6 +20,7 @@ const toBadge = (label?: string): Badge | undefined => {
 };
 
 const toProduct = (e: CatalogueEntry): Product => ({
+  uuid: e.uuid,
   id: e.id,
   slug: e.slug,
   name: e.name,
@@ -50,7 +51,7 @@ export const inFamille = (p: Product, famille: string) => p.famille === famille 
 const famillesToujoursVisibles = ["cheveux", "bebe-enfant"];
 
 /** Toutes les listes et recherches du catalogue, calculées sur une liste de produits. */
-function buildCatalogue(products: Product[]) {
+function buildCatalogue(products: Product[], fromDatabase: boolean) {
   const promoProducts = products.filter((p) => p.oldPrice);
 
   /**
@@ -121,6 +122,8 @@ function buildCatalogue(products: Product[]) {
   };
 
   return {
+    /** Vrai si le catalogue vient de Supabase (produits avec identifiant) ; faux pour le repli products.json. La commande en dépend. */
+    fromDatabase,
     allProducts: products,
     promoProducts,
     newProducts,
@@ -150,8 +153,12 @@ export type Catalogue = ReturnType<typeof buildCatalogue>;
  * Mémorisé le temps d'un rendu ; les lectures Supabase sont renouvelées toutes les 60 s.
  */
 export const getCatalogue = cache(async (): Promise<Catalogue> => {
-  const entries = (await fetchCatalogueEntries()) ?? (raw as CatalogueEntry[]);
+  const depuisBase = await fetchCatalogueEntries();
+  const entries = depuisBase ?? (raw as CatalogueEntry[]);
   // Une marque saisie avec une autre casse ou ponctuation (« la roche posay ») reprend l'écriture de la liste du site.
   const nomParSlug = new Map(brands.map((b) => [b.slug, b.name]));
-  return buildCatalogue(entries.map((e) => toProduct({ ...e, brand: nomParSlug.get(slugify(e.brand)) ?? e.brand })));
+  return buildCatalogue(
+    entries.map((e) => toProduct({ ...e, brand: nomParSlug.get(slugify(e.brand)) ?? e.brand })),
+    depuisBase !== null,
+  );
 });
