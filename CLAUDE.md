@@ -35,3 +35,11 @@
 - Confirmation : `/commande/merci` lit un cookie httpOnly court (numéro + total renvoyés par la base), vide le panier (`ClearCart`), noindex ; sans cookie → redirection vers `/`. `/commande` est dans `robots.txt` (Disallow).
 - Le panier garde `productId` (uuid) par ligne (`Product.uuid`, présent seulement si le catalogue vient de la base).
 - **Admin commandes** (`requireAdmin()` partout, noindex) : `/admin/commandes` (liste, filtres statut, recherche nom/téléphone), `/admin/commandes/[id]` (détail, Appeler `tel:`, WhatsApp `wa.me`, statut / paiement / mode via `updateOrder`, pas de suppression), `/admin/clients` et `/admin/clients/[phone]` (regroupement par téléphone au format international, total dépensé hors annulées). Pastille « nouvelles commandes » dans le menu (`AdminNav`) et sur `/admin`. Libellés, statuts et `numeroInternational()` : `src/lib/admin/orders.ts`.
+
+# Tableau de bord et exports (admin)
+
+- `/admin/tableau-de-bord` (premier onglet) : période Aujourd'hui / 7 jours / 30 jours / Ce mois / Personnalisée (`src/lib/admin/periode.ts`, fuseau Africa/Porto-Novo = UTC+1 fixe, bornes UTC `[debut, fin[`), chiffres calculés par `src/lib/admin/stats.ts`, barres CSS (aucune bibliothèque de graphique).
+- **Chiffre d'affaires** = somme de `total_xof` de toutes les commandes **sauf `cancelled`**. Payé = `payment_status = paid` ; à encaisser = `unpaid` ; le reste (remboursé / échoué, non annulé) est affiché à part. Panier moyen = CA / commandes non annulées. Nouveau client = premier achat (hors annulées) dans la période, récurrent = avait déjà acheté avant ; clients identifiés par téléphone (`numeroInternational`).
+- Exports : `/admin/export/[type]` (`commandes`, `lignes`, `clients`, `produits`), route protégée par `requireAdmin()` ; `commandes` et `lignes` suivent `?p=perso&debut=&fin=`. CSV Excel français : `;`, UTF-8 + BOM, CRLF, dates `jj/mm/aaaa hh:mm` (`src/lib/admin/csv.ts` neutralise les formules `=`/`@`… des textes saisis par les clients).
+- **Limite Supabase** : l'API renvoie 1 000 lignes au maximum par requête, même avec `.limit(5000)`. Toute lecture potentiellement longue (commandes, clients, exports) passe par `lirePages()` (`src/lib/admin/data.ts`, `.range()` + tri stable).
+- `src/app/admin/(panel)/loading.tsx` : squelette pour tout le panneau admin. Boutons de formulaire : état d'attente (`pending`).

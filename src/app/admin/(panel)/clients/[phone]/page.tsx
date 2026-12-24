@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/auth";
+import { lirePages } from "@/lib/admin/data";
 import { COLONNES_LISTE, dateCommande, numeroInternational, statutClasse, statutLabel, type OrderRow } from "@/lib/admin/orders";
 import { formatPrice } from "@/lib/format";
 
@@ -11,8 +12,13 @@ export default async function ClientPage({ params }: Props) {
   const { phone } = await params;
   if (!/^\d{6,15}$/.test(phone)) notFound();
 
-  const { data } = await supabase.from("orders").select(COLONNES_LISTE).order("created_at", { ascending: false }).limit(5000);
-  const commandes = ((data ?? []) as OrderRow[]).filter((o) => numeroInternational(o.phone) === phone);
+  let toutes: OrderRow[];
+  try {
+    toutes = await lirePages<OrderRow>((a, b) => supabase.from("orders").select(COLONNES_LISTE).order("created_at", { ascending: false }).order("id").range(a, b));
+  } catch {
+    notFound();
+  }
+  const commandes = toutes.filter((o) => numeroInternational(o.phone) === phone);
   if (commandes.length === 0) notFound();
 
   const depense = commandes.filter((o) => o.status !== "cancelled").reduce((n, o) => n + o.total_xof, 0);

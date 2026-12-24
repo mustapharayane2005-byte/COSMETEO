@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/auth";
+import { lirePages } from "@/lib/admin/data";
 import { COLONNES_LISTE, correspond, dateCommande, statutClasse, statutLabel, STATUTS, type OrderRow } from "@/lib/admin/orders";
 import { formatPrice } from "@/lib/format";
 
@@ -12,9 +13,12 @@ export default async function CommandesPage({ searchParams }: Props) {
   const q = un(sp.q).trim().slice(0, 80);
   const f = STATUTS.some((s) => s.id === un(sp.f)) ? un(sp.f) : "tous";
 
-  const { data, error } = await supabase.from("orders").select(COLONNES_LISTE).order("created_at", { ascending: false }).limit(2000);
-  if (error) return <p role="alert" className="rounded-2xl bg-white p-6 text-[#b3261e]">Lecture des commandes impossible. Reconnectez-vous puis réessayez.</p>;
-  const toutes = (data ?? []) as OrderRow[];
+  let toutes: OrderRow[];
+  try {
+    toutes = await lirePages<OrderRow>((a, b) => supabase.from("orders").select(COLONNES_LISTE).order("created_at", { ascending: false }).order("id").range(a, b));
+  } catch {
+    return <p role="alert" className="rounded-2xl bg-white p-6 text-[#b3261e]">Lecture des commandes impossible. Reconnectez-vous puis réessayez.</p>;
+  }
 
   const liste = toutes.filter((o) => (f === "tous" || o.status === f) && correspond(o.customer_name, o.phone, q));
   const compte = (id: string) => toutes.filter((o) => o.status === id).length;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LIENS = [
+  { href: "/admin/tableau-de-bord", label: "Tableau de bord", exact: false },
   { href: "/admin", label: "Produits", exact: true },
   { href: "/admin/commandes", label: "Commandes", exact: false },
   { href: "/admin/clients", label: "Clients", exact: false },

@@ -1,30 +1,25 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/auth";
-import { COLONNES_LISTE, correspond, dateCommande, numeroInternational, type OrderRow } from "@/lib/admin/orders";
+import { regrouperClients } from "@/lib/admin/clients";
+import { lirePages } from "@/lib/admin/data";
+import { COLONNES_LISTE, correspond, dateCommande, type OrderRow } from "@/lib/admin/orders";
 import { formatPrice } from "@/lib/format";
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
-
-type Client = { cle: string; nom: string; phone: string; commandes: number; depense: number; derniere: string };
 
 export default async function ClientsPage({ searchParams }: Props) {
   const { supabase } = await requireAdmin();
   const q = (([] as (string | undefined)[]).concat((await searchParams).q)[0] ?? "").trim().slice(0, 80);
 
-  const { data, error } = await supabase.from("orders").select(COLONNES_LISTE).order("created_at", { ascending: false }).limit(5000);
-  if (error) return <p role="alert" className="rounded-2xl bg-white p-6 text-[#b3261e]">Lecture des clients impossible. Reconnectez-vous puis réessayez.</p>;
-
-  // Regroupement par numéro de téléphone (format international). Commandes triées de la plus récente à la plus ancienne :
-  // la première rencontrée donne le nom et la date de dernière commande. Les commandes annulées ne comptent pas dans le total dépensé.
-  const parCle = new Map<string, Client>();
-  for (const o of (data ?? []) as OrderRow[]) {
-    const cle = numeroInternational(o.phone);
-    const c = parCle.get(cle) ?? { cle, nom: o.customer_name, phone: o.phone, commandes: 0, depense: 0, derniere: o.created_at };
-    c.commandes += 1;
-    if (o.status !== "cancelled") c.depense += o.total_xof;
-    parCle.set(cle, c);
+  let commandes: OrderRow[];
+  try {
+    commandes = await lirePages<OrderRow>((a, b) => supabase.from("orders").select(COLONNES_LISTE).order("created_at", { ascending: false }).order("id").range(a, b));
+  } catch {
+    return <p role="alert" className="rounded-2xl bg-white p-6 text-[#b3261e]">Lecture des clients impossible. Reconnectez-vous puis réessayez.</p>;
   }
-  const liste = [...parCle.values()].filter((c) => correspond(c.nom, c.phone, q));
+
+  // Regroupement par numéro de téléphone (format international), total dépensé hors commandes annulées : voir lib/admin/clients.ts.
+  const liste = regrouperClients(commandes).filter((c) => correspond(c.nom, c.phone, q));
 
   return (
     <>
