@@ -1,4 +1,3 @@
-import { brands } from "@/data/brands";
 import { categories } from "@/data/categories";
 import { articles } from "@/data/conseils";
 import { univers } from "@/data/home";
@@ -32,9 +31,9 @@ export type NavEntry = {
 
 export type NavData = { primary: NavEntry[]; more: NavEntry[]; secondary: NavEntry[] };
 
-const brandsOf = ({ byFamille }: Catalogue, famille: string) => {
+const brandsOf = ({ byFamille, allBrands }: Catalogue, famille: string) => {
   const noms = new Set(byFamille(famille).filter((p) => p.famille !== "accessoires" && p.brand).map((p) => p.brand));
-  return brands
+  return allBrands
     .filter((b) => noms.has(b.name))
     .sort((a, b) => a.name.localeCompare(b.name, "fr", { sensitivity: "base" }))
     .map((b) => ({ name: b.name, href: `/marques/${b.slug}` }));

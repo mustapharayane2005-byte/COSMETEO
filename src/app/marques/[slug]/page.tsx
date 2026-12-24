@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import ProductGrid from "@/components/ProductGrid";
 import Button from "@/components/ui/Button";
-import { getBrand } from "@/data/brands";
 import { getBrandType } from "@/data/brandTypes";
 import { getCatalogue } from "@/data/products";
 
@@ -17,13 +16,13 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  return { title: getBrand(slug)?.name ?? "Marques" };
+  return { title: (await getCatalogue()).getBrand(slug)?.name ?? "Marques" };
 }
 
 export default async function BrandPage({ params }: Props) {
   const { slug } = await params;
+  const { allProducts, getBrand } = await getCatalogue();
   const brand = getBrand(slug);
-  const { allProducts } = await getCatalogue();
   const products = brand ? allProducts.filter((p) => p.brand === brand.name) : [];
   // Marque inconnue ou sans aucun produit : pas de page vide.
   if (!brand || products.length === 0) notFound();

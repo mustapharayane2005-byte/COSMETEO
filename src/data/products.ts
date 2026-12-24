@@ -1,9 +1,10 @@
 import { cache } from "react";
-import type { Badge, Product } from "@/types/catalog";
+import type { Badge, Brand, Product } from "@/types/catalog";
 import { besoins } from "@/data/besoins";
 import { brands } from "@/data/brands";
 import { categories } from "@/data/categories";
 import { fetchCatalogueEntries, type CatalogueEntry } from "@/data/catalogue-db";
+import { slugify } from "@/lib/slug";
 import raw from "./products.json";
 
 /**
@@ -80,7 +81,14 @@ function buildCatalogue(products: Product[]) {
   const famillesAvecProduits = categories.filter((c) => familleVisible(c.slug));
   const besoinsAvecProduits = besoins.filter((b) => products.some((p) => p.besoins?.includes(b.slug)));
   const brandCount = (name: string) => products.filter((p) => p.famille !== "accessoires" && p.brand === name).length;
-  const brandsAvecProduits = brands.filter((b) => brandCount(b.name) > 0);
+  // Marques de la liste du site + marques saisies dans l'admin qui n'y figurent pas encore (page marque créée automatiquement).
+  const slugsConnus = new Set(brands.map((b) => b.slug));
+  const nomsAjoutes = [...new Set(products.filter((p) => p.famille !== "accessoires" && p.brand).map((p) => p.brand))].filter((n) => !slugsConnus.has(slugify(n)));
+  const marquesAjoutees: Brand[] = nomsAjoutes.map((name) => ({ id: slugify(name), slug: slugify(name), name, confirmed: true, types: [], featured: false, wordmark: "serif" }));
+  const allBrands = [...brands, ...marquesAjoutees];
+  const brandsAZ = [...allBrands].sort((a, b) => a.name.localeCompare(b.name, "fr", { sensitivity: "base" }));
+  const getBrand = (slug: string) => allBrands.find((b) => b.slug === slug);
+  const brandsAvecProduits = allBrands.filter((b) => brandCount(b.name) > 0);
 
   /** Lien de menu ou de pied de page : masqué tant que la page qu'il ouvre n'a aucun produit. */
   const lienVisible = (href: string) => {
@@ -125,6 +133,9 @@ function buildCatalogue(products: Product[]) {
     famillesAvecProduits,
     besoinsAvecProduits,
     brandCount,
+    allBrands,
+    brandsAZ,
+    getBrand,
     brandsAvecProduits,
     lienVisible,
     getRelated,
@@ -140,5 +151,7 @@ export type Catalogue = ReturnType<typeof buildCatalogue>;
  */
 export const getCatalogue = cache(async (): Promise<Catalogue> => {
   const entries = (await fetchCatalogueEntries()) ?? (raw as CatalogueEntry[]);
-  return buildCatalogue(entries.map(toProduct));
+  // Une marque saisie avec une autre casse ou ponctuation (« la roche posay ») reprend l'écriture de la liste du site.
+  const nomParSlug = new Map(brands.map((b) => [b.slug, b.name]));
+  return buildCatalogue(entries.map((e) => toProduct({ ...e, brand: nomParSlug.get(slugify(e.brand)) ?? e.brand })));
 });

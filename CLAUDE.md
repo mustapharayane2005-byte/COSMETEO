@@ -17,3 +17,12 @@
 - `/admin` est noindex/nofollow (metadata, en-tête `X-Robots-Tag`, `robots.txt`), hors sitemap et menu, sans pop-up, panier, barre du bas ni bulle de chat ni écran de chargement.
 - Photos : bucket public `product-images`, chemin `products/<slug>-<horodatage>.webp` (`.jpg` si le navigateur ne sait pas encoder en WebP, ex. Safari), réduites à 1200 px et sous 2 Mo avant l'envoi. `image_url` = URL publique, `image_provisional` = false. Le site affiche `image_url` si elle existe, sinon l'image de `products.json`.
 - Après chaque enregistrement : `updateTag("catalogue")` (le fetch du catalogue porte ce tag) + `revalidatePath` des pages publiques.
+
+## Admin : création de produit
+
+- `/admin/produits/nouveau` (bouton « + Ajouter un produit » en haut de `/admin`) : même formulaire que l'édition (`ProductForm`, mode création). Produit **masqué par défaut** (`is_active` décoché). Pas de suppression : on masque seulement.
+- Server Action `createProduct` : `requireAdmin()`, mêmes validations que `updateProduct` (`lireProduit`), slug généré depuis le nom (`src/lib/slug.ts` : minuscules, sans accents, tirets ; `-2`, `-3`… si pris ; reprise sur conflit 23505), jamais modifiable ensuite. `legacy_id` NULL, `to_verify` false, `image_provisional` false.
+- Photo à la création : envoyée avant le produit (fichier nommé d'après le nom saisi), l'adresse revient dans un champ caché et n'est acceptée que si elle pointe vers le bucket `product-images/products/`.
+- Marques : le champ propose les marques existantes (liste du site + base) avec saisie libre ; une saisie équivalente (casse, ponctuation) reprend l'écriture existante. Une marque absente de `src/data/brands.ts` obtient une page `/marques/<slug>` automatiquement (`getCatalogue().getBrand / brandsAZ / brandsAvecProduits`).
+- Pages générées à la demande : `/produit/[slug]` et `/marques/[slug]` n'ont pas `dynamicParams = false` : un slug créé après le build est rendu à la première visite (puis mis en cache). Un slug inconnu ou masqué appelle `notFound()` → vraie page 404. Ne jamais passer `dynamicParams` à `false` sur ces deux routes.
+- Sans photo : `Media` affiche le visuel neutre (marque + nom du produit) sur les cartes et la fiche, jamais d'image cassée.

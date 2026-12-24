@@ -84,6 +84,10 @@ export default async function AdminProduitsPage({ searchParams }: Props) {
 
   return (
     <>
+      <Link href="/admin/produits/nouveau" className="mb-4 flex min-h-12 items-center justify-center rounded-full bg-[#173c32] px-6 text-base font-semibold text-white md:inline-flex">
+        + Ajouter un produit
+      </Link>
+
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {compteurs.map((c) => (
           <li key={c.label} className="rounded-2xl bg-white p-4 shadow-sm">

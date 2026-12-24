@@ -4,7 +4,11 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/auth";
 import { createSessionClient } from "@/lib/supabase/session";
+import { brands } from "@/data/brands";
+import { slugify } from "@/lib/slug";
 import { getSupabaseEnv, PRODUCT_IMAGES_BUCKET } from "@/lib/supabase/env";
+
+type Supabase = Awaited<ReturnType<typeof createSessionClient>>;
 
 export type ActionState = { ok?: string; error?: string };
 
@@ -37,6 +41,9 @@ function rafraichirSite(slug: string) {
   updateTag("catalogue");
   for (const p of ["/", "/boutique", "/marques", `/produit/${slug}`, "/cadeaux", "/nouveautes", "/promotions", "/top-ventes"]) revalidatePath(p);
   // Menu, pied de page, familles, marques, recherche : tout ce qui dépend du catalogue.
+  revalidatePath("/boutique/[famille]", "page");
+  revalidatePath("/marques/[slug]", "page");
+  revalidatePath("/sitemap.xml");
   revalidatePath("/", "layout");
 }
 
@@ -56,12 +63,32 @@ function texte(v: FormDataEntryValue | null, max: number): string | null | undef
   return s === "" ? null : s;
 }
 
-export async function updateProduct(_: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase } = await requireAdmin();
+type Valeurs = {
+  name: string;
+  description: string | null;
+  brand: string | null;
+  format: string | null;
+  category_id: string;
+  price_xof: number | null;
+  old_price_xof: number | null;
+  stock: number | null;
+  badge: string | null;
+  is_active: boolean;
+};
 
-  const id = String(formData.get("id") ?? "");
-  if (!UUID.test(id)) return { error: "Produit introuvable." };
+/** Une marque déjà connue (liste du site ou base) garde son écriture : « la roche posay » → « La Roche-Posay ». */
+async function marqueCanonique(supabase: Supabase, saisie: string | null): Promise<string | null> {
+  if (!saisie) return null;
+  const cle = slugify(saisie);
+  if (!cle) return saisie;
+  const connue = brands.find((b) => b.slug === cle);
+  if (connue) return connue.name;
+  const { data } = await supabase.from("products").select("brand").not("brand", "is", null).limit(5000);
+  return data?.find((r) => r.brand && slugify(r.brand) === cle)?.brand ?? saisie;
+}
 
+/** Lit et valide les champs communs à la création et à la modification (toujours côté serveur). */
+async function lireProduit(supabase: Supabase, formData: FormData): Promise<{ error: string } | { values: Valeurs }> {
   const name = texte(formData.get("name"), 200);
   if (!name) return { error: "Le nom est obligatoire (200 caractères maximum)." };
   const description = texte(formData.get("description"), 5000);
@@ -87,12 +114,11 @@ export async function updateProduct(_: ActionState, formData: FormData): Promise
   const badge = String(formData.get("badge") ?? "");
   if (badge !== "" && !BADGES.includes(badge)) return { error: "Badge inconnu." };
 
-  const { data, error } = await supabase
-    .from("products")
-    .update({
+  return {
+    values: {
       name,
       description,
-      brand,
+      brand: await marqueCanonique(supabase, brand),
       format,
       category_id: categoryId,
       price_xof: price,
@@ -100,8 +126,21 @@ export async function updateProduct(_: ActionState, formData: FormData): Promise
       stock,
       badge: badge === "" ? null : badge,
       is_active: formData.get("is_active") === "on",
-      updated_at: new Date().toISOString(),
-    })
+    },
+  };
+}
+
+export async function updateProduct(_: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+
+  const id = String(formData.get("id") ?? "");
+  if (!UUID.test(id)) return { error: "Produit introuvable." };
+  const lu = await lireProduit(supabase, formData);
+  if ("error" in lu) return lu;
+
+  const { data, error } = await supabase
+    .from("products")
+    .update({ ...lu.values, updated_at: new Date().toISOString() })
     .eq("id", id)
     .select("slug");
   if (error || !data || data.length === 0) return { error: "Enregistrement refusé. Reconnectez-vous puis réessayez." };
@@ -110,14 +149,68 @@ export async function updateProduct(_: ActionState, formData: FormData): Promise
   return { ok: "Modifications enregistrées. Elles sont visibles sur le site." };
 }
 
+/** Premier slug libre : <base>, <base>-2, <base>-3… (le slug ne change jamais ensuite : les adresses restent stables). */
+async function slugLibre(supabase: Supabase, base: string): Promise<string> {
+  const { data } = await supabase.from("products").select("slug").or(`slug.eq.${base},slug.like.${base}-%`).limit(1000);
+  const pris = new Set((data ?? []).map((r) => r.slug as string));
+  if (!pris.has(base)) return base;
+  let n = 2;
+  while (pris.has(`${base}-${n}`)) n++;
+  return `${base}-${n}`;
+}
+
+export async function createProduct(_: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+
+  const lu = await lireProduit(supabase, formData);
+  if ("error" in lu) return lu;
+  const base = slugify(lu.values.name);
+  if (!base) return { error: "Le nom doit contenir au moins une lettre ou un chiffre." };
+
+  const imageUrl = String(formData.get("image_url") ?? "");
+  if (imageUrl && !photoValide(imageUrl)) return { error: "Adresse de photo refusée." };
+
+  let cree: { id: string; slug: string } | null = null;
+  for (let essai = 0; essai < 5 && !cree; essai++) {
+    const slug = await slugLibre(supabase, base);
+    const { data, error } = await supabase
+      .from("products")
+      .insert({
+        ...lu.values,
+        slug,
+        legacy_id: null,
+        to_verify: false,
+        image_url: imageUrl || null,
+        image_provisional: false,
+        also_in: [],
+        skin_type: [],
+        hair_type: [],
+        concern: [],
+      })
+      .select("id, slug")
+      .single();
+    if (data) cree = data as { id: string; slug: string };
+    else if (error?.code !== "23505") return { error: "Création refusée. Reconnectez-vous puis réessayez." };
+    // 23505 : slug pris entre-temps par une autre création, on recalcule.
+  }
+  if (!cree) return { error: "Création impossible pour le moment. Réessayez." };
+
+  rafraichirSite(cree.slug);
+  redirect(`/admin/produits/${cree.id}?cree=1`);
+}
+
+/** Adresse publique d'une photo envoyée dans notre bucket : products/<texte>-<horodatage>.webp|jpg. */
+function photoValide(url: string): boolean {
+  const env = getSupabaseEnv();
+  if (!env) return false;
+  const prefixe = `${env.url}/storage/v1/object/public/${PRODUCT_IMAGES_BUCKET}/products/`;
+  return url.startsWith(prefixe) && /^[a-z0-9-]+-\d+\.(webp|jpg)$/.test(url.slice(prefixe.length));
+}
+
 /** Enregistre la photo déjà envoyée dans le bucket : image_url = URL publique, image_provisional = false. */
 export async function setProductImage(id: string, url: string): Promise<ActionState> {
   const { supabase } = await requireAdmin();
-  const env = getSupabaseEnv();
-  const prefixe = env ? `${env.url}/storage/v1/object/public/${PRODUCT_IMAGES_BUCKET}/products/` : null;
-  if (!prefixe || !UUID.test(id) || !url.startsWith(prefixe) || !/^[a-z0-9-]+-\d+\.(webp|jpg)$/.test(url.slice(prefixe.length))) {
-    return { error: "Adresse de photo refusée." };
-  }
+  if (!UUID.test(id) || !photoValide(url)) return { error: "Adresse de photo refusée." };
   const { data, error } = await supabase
     .from("products")
     .update({ image_url: url, image_provisional: false, updated_at: new Date().toISOString() })

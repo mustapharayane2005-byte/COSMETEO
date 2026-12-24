@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { updateProduct, type ActionState } from "@/app/admin/actions";
+import { createProduct, updateProduct, type ActionState } from "@/app/admin/actions";
 
 export type ProductFormValues = {
   id: string;
@@ -21,21 +21,35 @@ const champ = "mt-1 block min-h-12 w-full rounded-xl border border-[#d8d2c8] bg-
 const label = "text-sm font-medium";
 const aide = "mt-1 block text-xs font-normal text-[#5b564e]";
 
-export default function ProductForm({ product, categories }: { product: ProductFormValues; categories: { id: string; name: string }[] }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(updateProduct, {});
+type Props = {
+  product: ProductFormValues;
+  categories: { id: string; name: string }[];
+  /** Marques existantes : proposées en suggestion, la saisie reste libre. */
+  brands: string[];
+  /** Création : formulaire vide, produit masqué par défaut, photo reçue de PhotoUploader. */
+  creation?: { imageUrl: string; onNameChange: (name: string) => void };
+};
+
+export default function ProductForm({ product, categories, brands, creation }: Props) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(creation ? createProduct : updateProduct, {});
   return (
     <form action={action} className="grid gap-4 rounded-2xl bg-white p-5 shadow-sm md:p-6">
-      <input type="hidden" name="id" value={product.id} />
+      {creation ? <input type="hidden" name="image_url" value={creation.imageUrl} /> : <input type="hidden" name="id" value={product.id} />}
 
       <label className={label}>
         Nom
-        <input name="name" defaultValue={product.name} required maxLength={200} className={champ} />
+        <input name="name" defaultValue={product.name} required maxLength={200} onChange={creation ? (e) => creation.onNameChange(e.target.value) : undefined} className={champ} />
       </label>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={label}>
           Marque
-          <input name="brand" defaultValue={product.brand} maxLength={100} className={champ} />
+          <input name="brand" defaultValue={product.brand} maxLength={100} list="marques-existantes" autoComplete="off" className={champ} />
+          <datalist id="marques-existantes">
+            {brands.map((b) => (
+              <option key={b} value={b} />
+            ))}
+          </datalist>
         </label>
         <label className={label}>
           Format
@@ -94,6 +108,7 @@ export default function ProductForm({ product, categories }: { product: ProductF
         <input type="checkbox" name="is_active" defaultChecked={product.is_active} className="size-6 accent-[#173c32]" />
         Visible sur le site
       </label>
+      {creation && <p className="-mt-2 text-xs text-[#5b564e]">Le produit reste masqué tant que cette case n&apos;est pas cochée.</p>}
 
       <div aria-live="polite">
         {state.error && (
@@ -105,7 +120,7 @@ export default function ProductForm({ product, categories }: { product: ProductF
       </div>
 
       <button type="submit" disabled={pending} className="min-h-12 rounded-full bg-[#173c32] px-6 text-base font-semibold text-white disabled:opacity-60">
-        {pending ? "Enregistrement…" : "Enregistrer"}
+        {pending ? (creation ? "Création…" : "Enregistrement…") : creation ? "Créer le produit" : "Enregistrer"}
       </button>
     </form>
   );

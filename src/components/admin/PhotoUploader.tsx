@@ -40,9 +40,17 @@ async function preparer(file: File): Promise<Encodee | null> {
   return null;
 }
 
-type Props = { productId: string; slug: string; imageUrl: string | null; provisional: boolean };
+type Props = {
+  /** Absent à la création : la photo est envoyée, son adresse est transmise au formulaire (onUploaded) et enregistrée avec le produit. */
+  productId?: string;
+  /** Début du nom de fichier : slug du produit, ou nom saisi à la création. */
+  slug: string;
+  imageUrl: string | null;
+  provisional: boolean;
+  onUploaded?: (url: string) => void;
+};
 
-export default function PhotoUploader({ productId, slug, imageUrl, provisional }: Props) {
+export default function PhotoUploader({ productId, slug, imageUrl, provisional, onUploaded }: Props) {
   const [url, setUrl] = useState(imageUrl);
   const [prov, setProv] = useState(provisional);
   const [busy, setBusy] = useState(false);
@@ -54,6 +62,7 @@ export default function PhotoUploader({ productId, slug, imageUrl, provisional }
     e.target.value = "";
     if (!file) return;
     setMsg(null);
+    if (!slug) return setMsg({ ok: false, text: "Saisissez d'abord le nom du produit, puis ajoutez la photo." });
     if (!TYPES.includes(file.type)) return setMsg({ ok: false, text: "Format refusé : utilisez une photo JPEG, PNG ou WebP." });
     setBusy(true);
     try {
@@ -64,11 +73,14 @@ export default function PhotoUploader({ productId, slug, imageUrl, provisional }
       const { error } = await supabase.storage.from(PRODUCT_IMAGES_BUCKET).upload(chemin, prete.blob, { contentType: prete.type, upsert: false });
       if (error) return setMsg({ ok: false, text: "Envoi refusé. Reconnectez-vous puis réessayez." });
       const publique = supabase.storage.from(PRODUCT_IMAGES_BUCKET).getPublicUrl(chemin).data.publicUrl;
-      const res = await setProductImage(productId, publique);
-      if (res.error) return setMsg({ ok: false, text: res.error });
+      if (productId) {
+        const res = await setProductImage(productId, publique);
+        if (res.error) return setMsg({ ok: false, text: res.error });
+      }
       setUrl(publique);
       setProv(false);
-      setMsg({ ok: true, text: "Photo enregistrée. Elle est visible sur le site." });
+      onUploaded?.(publique);
+      setMsg({ ok: true, text: productId ? "Photo enregistrée. Elle est visible sur le site." : "Photo prête. Elle sera enregistrée avec le produit." });
     } catch {
       setMsg({ ok: false, text: "Impossible de lire cette image. Essayez une autre photo." });
     } finally {
