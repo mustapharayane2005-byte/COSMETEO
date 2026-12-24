@@ -70,7 +70,7 @@ for (const p of products) {
         str(p.format),
         `(SELECT id FROM categories WHERE slug = ${str(p.famille)})`,
         arr(p.aussiDans),
-        arr(t.sous_categorie),
+        str(t.sous_categorie?.[0]),
         arr(t.type_peau),
         arr(t.type_cheveux),
         arr(t.preoccupation),
