@@ -3,11 +3,12 @@ import Icon from "@/components/ui/Icon";
 import Reveal from "@/components/ui/Reveal";
 import Logo from "@/components/ui/Logo";
 import { footerColumns, noelActif, socials } from "@/data/site";
-import { lienVisible } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 import PaymentMethods from "@/components/PaymentMethods";
 import s from "./Footer.module.css";
 
-export default function Footer() {
+export default async function Footer() {
+  const { lienVisible } = await getCatalogue();
   return (
     <footer className={s.footer}>
       {noelActif() && (

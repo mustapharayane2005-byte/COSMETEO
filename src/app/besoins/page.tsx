@@ -3,11 +3,12 @@ import BesoinCard from "@/components/BesoinCard";
 import { BesoinsHeader } from "@/components/BesoinsBlock";
 import PageShell from "@/components/PageShell";
 import Button from "@/components/ui/Button";
-import { besoinsAvecProduits } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 
 export const metadata: Metadata = { title: "Que recherchez-vous ?" };
 
-export default function BesoinsPage() {
+export default async function BesoinsPage() {
+  const { besoinsAvecProduits } = await getCatalogue();
   return (
     <PageShell>
       <section className="container max-w-[1200px] py-14 lg:py-[72px]" aria-labelledby="besoins-title">

@@ -8,9 +8,12 @@
     "start": "next start",
     "lint": "eslint",
     "catalogue": "node scripts/build-catalogue.mjs",
-    "check:grids": "node scripts/check-grids.mjs"
+    "check:grids": "node scripts/check-grids.mjs",
+    "seed:sql": "node scripts/build-seed-sql.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
     "framer-motion": "^13.4.6",
     "next": "16.3.8",
     "react": "19.2.8",

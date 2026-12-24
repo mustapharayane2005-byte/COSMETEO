@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import CatalogPage from "@/components/CatalogPage";
 import PageShell from "@/components/PageShell";
 import FilteredProductGrid from "@/components/FilteredProductGrid";
-import { allProducts } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 import { aDesFiltres, decrireFiltres, filtrerProduits, lireFiltres } from "@/data/taxonomie-filtres";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -16,6 +16,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function ShopPage({ searchParams }: Props) {
   const filtres = lireFiltres(await searchParams);
+  const { allProducts } = await getCatalogue();
 
   // Adresse filtrée (?categorie=…&sous_categorie=…) : grille filtrée avec compteur, via le système de filtres existant.
   if (aDesFiltres(filtres)) {

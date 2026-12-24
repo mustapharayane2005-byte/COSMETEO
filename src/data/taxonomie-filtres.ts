@@ -1,4 +1,4 @@
-import { allProducts, inFamille } from "@/data/products";
+import { inFamille } from "@/data/products";
 import { COLONNES, taxonomie, trouverEntree, type Colonne, type Rubrique } from "@/data/taxonomie";
 import type { Product } from "@/types/catalog";
 
@@ -41,11 +41,11 @@ export type RubriqueAvecNombre = { slug: string; label: string; groupes: GroupeA
 /**
  * Menu par rubrique : uniquement les groupes et entrées qui ont au moins un produit, avec leur nombre.
  * Une entrée sans produit n'est jamais renvoyée : aucun lien du menu ne mène à une page vide.
- * Sans argument : toutes les rubriques non vides ; avec un slug : cette rubrique seule (ou undefined si vide).
+ * Calculé sur la liste de produits fournie. Sans slug : toutes les rubriques non vides ; avec un slug : cette rubrique seule (ou undefined si vide).
  */
-export function taxonomieAvecProduits(): RubriqueAvecNombre[];
-export function taxonomieAvecProduits(rubrique: string): RubriqueAvecNombre | undefined;
-export function taxonomieAvecProduits(rubrique?: string): RubriqueAvecNombre[] | RubriqueAvecNombre | undefined {
+export function taxonomieAvecProduits(produits: Product[]): RubriqueAvecNombre[];
+export function taxonomieAvecProduits(produits: Product[], rubrique: string): RubriqueAvecNombre | undefined;
+export function taxonomieAvecProduits(produits: Product[], rubrique?: string): RubriqueAvecNombre[] | RubriqueAvecNombre | undefined {
   const calculer = (r: Rubrique): RubriqueAvecNombre | undefined => {
     const groupes = r.groupes
       .map((g) => ({
@@ -56,7 +56,7 @@ export function taxonomieAvecProduits(rubrique?: string): RubriqueAvecNombre[] |
           .map((e) => ({
             label: e.label,
             slug: e.slug,
-            count: filtrerProduits(allProducts, { categorie: r.slug, [g.colonne]: e.slug }).length,
+            count: filtrerProduits(produits, { categorie: r.slug, [g.colonne]: e.slug }).length,
             href: `/boutique?categorie=${r.slug}&${g.colonne}=${e.slug}`,
           }))
           .filter((e) => e.count > 0),

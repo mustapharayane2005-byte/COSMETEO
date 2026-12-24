@@ -6,11 +6,12 @@ import ProductGrid from "@/components/ProductGrid";
 import Button from "@/components/ui/Button";
 import { getBrand } from "@/data/brands";
 import { getBrandType } from "@/data/brandTypes";
-import { allProducts, brandsAvecProduits } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const { brandsAvecProduits } = await getCatalogue();
   return brandsAvecProduits.map((b) => ({ slug: b.slug }));
 }
 
@@ -22,6 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function BrandPage({ params }: Props) {
   const { slug } = await params;
   const brand = getBrand(slug);
+  const { allProducts } = await getCatalogue();
   const products = brand ? allProducts.filter((p) => p.brand === brand.name) : [];
   // Marque inconnue ou sans aucun produit : pas de page vide.
   if (!brand || products.length === 0) notFound();

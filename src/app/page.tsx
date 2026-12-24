@@ -11,12 +11,13 @@ import UniversCards from "@/components/UniversCards";
 import GrandesMarques from "@/components/GrandesMarques";
 import RevealObserver from "@/components/ui/RevealObserver";
 import { sections } from "@/data/home";
-import { bestSellers } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 
-/** Régénération horaire : la section cadeaux disparaît toute seule après la date de fin du thème. */
-export const revalidate = 3600;
+/** Régénération toutes les minutes (comme le catalogue) : la section cadeaux disparaît aussi toute seule après la date de fin du thème. */
+export const revalidate = 60;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const { bestSellers } = await getCatalogue();
   return (
     <>
       <Header />

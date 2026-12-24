@@ -3,12 +3,13 @@ import NoelDecor from "@/components/NoelDecor";
 import NoelImage from "@/components/NoelImage";
 import ProductCard from "@/components/ProductCard";
 import { cadeauxActif } from "@/data/noel";
-import { cadeauxProducts } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 import s from "./CadeauxSection.module.css";
 
 /** Accueil : section « Idées cadeaux » (Noël), affichée seulement s'il y a au moins un produit au badge « Cadeau ». */
-export default function CadeauxSection() {
-  if (!cadeauxActif()) return null;
+export default async function CadeauxSection() {
+  if (!(await cadeauxActif())) return null;
+  const { cadeauxProducts } = await getCatalogue();
   const produits = cadeauxProducts.slice(0, 4);
   return (
     <section className={`${s.section} section`} aria-labelledby="cadeaux-title">

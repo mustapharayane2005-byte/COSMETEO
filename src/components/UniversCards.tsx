@@ -3,13 +3,14 @@ import Link from "next/link";
 import { sections, univers } from "@/data/home";
 import NoelImage from "@/components/NoelImage";
 import { cadeauxActif } from "@/data/noel";
-import { lienVisible } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 
 /** « Par univers » : 3 grandes cartes photo (images actuelles ou visuels de substitution). */
-export default function UniversCards() {
+export default async function UniversCards() {
+  const { lienVisible } = await getCatalogue();
   // Une carte dont la famille n'a aucun produit n'est pas affichée.
   const cartes = univers.filter((u) => lienVisible(u.href));
-  const cadeaux = cadeauxActif();
+  const cadeaux = await cadeauxActif();
   if (cartes.length === 0 && !cadeaux) return null;
   const impair = (cartes.length + (cadeaux ? 1 : 0)) % 2 === 1;
   return (

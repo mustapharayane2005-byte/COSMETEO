@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import CatalogPage from "@/components/CatalogPage";
 import { besoins, getBesoin } from "@/data/besoins";
 import { conseilsDisclaimer } from "@/data/conseils";
-import { allProducts } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -23,6 +23,7 @@ export default async function BesoinPage({ params }: Props) {
   const { slug } = await params;
   const besoin = getBesoin(slug);
   if (!besoin) notFound();
+  const { allProducts } = await getCatalogue();
   return (
     <CatalogPage
       title={besoin.name}

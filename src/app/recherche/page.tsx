@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import CatalogPage from "@/components/CatalogPage";
-import { searchProducts } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 
 export const metadata: Metadata = { title: "Recherche", robots: { index: false } };
 
@@ -10,7 +10,7 @@ type Props = { searchParams: Promise<{ q?: string | string[] }> };
 export default async function SearchPage({ searchParams }: Props) {
   const { q } = await searchParams;
   const query = (Array.isArray(q) ? q[0] : q)?.trim().slice(0, 80) ?? "";
-  const products = searchProducts(query);
+  const products = (await getCatalogue()).searchProducts(query);
   return (
     <CatalogPage
       title={query ? `Résultats pour « ${query} »` : "Recherche"}

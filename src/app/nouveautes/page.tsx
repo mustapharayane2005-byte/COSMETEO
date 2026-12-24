@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import CatalogPage from "@/components/CatalogPage";
-import { newProducts } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 
 export const metadata: Metadata = { title: "Nouveautés" };
 
-export default function NewArrivalsPage() {
+export default async function NewArrivalsPage() {
+  const { newProducts } = await getCatalogue();
   return <CatalogPage title="Nouveautés" intro="Les dernières arrivées en boutique." products={newProducts} />;
 }

@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 public/IMAGE/
+
+# le modèle de variables reste versionné
+!.env.example

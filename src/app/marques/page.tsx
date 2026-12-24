@@ -4,12 +4,13 @@ import BrandCatalog from "@/components/BrandCatalog";
 import PageShell from "@/components/PageShell";
 import Button from "@/components/ui/Button";
 import { brandsAZ } from "@/data/brands";
-import { brandCount } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 
 export const metadata: Metadata = { title: "Nos marques" };
 
-export default function BrandsPage() {
-  // Nombre de produits RÉELS par marque (src/data/products.ts), jamais inventé.
+export default async function BrandsPage() {
+  const { brandCount } = await getCatalogue();
+  // Nombre de produits RÉELS par marque (catalogue Supabase), jamais inventé.
   // Les marques sans aucun produit ne sont pas proposées.
   const tiles = brandsAZ.filter((b) => brandCount(b.name) > 0).map((b) => ({
     slug: b.slug,

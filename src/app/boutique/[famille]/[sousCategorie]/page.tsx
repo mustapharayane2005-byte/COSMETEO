@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import CatalogPage from "@/components/CatalogPage";
 import { categories, getFamille, getSousCategorie } from "@/data/categories";
-import { allProducts, inFamille } from "@/data/products";
+import { getCatalogue, inFamille } from "@/data/products";
 
 type Props = { params: Promise<{ famille: string; sousCategorie: string }> };
 
@@ -24,6 +24,7 @@ export default async function SousCategoriePage({ params }: Props) {
   const fam = getFamille(famille);
   const sub = getSousCategorie(famille, sousCategorie);
   if (!fam || !sub) notFound();
+  const { allProducts } = await getCatalogue();
   return (
     <CatalogPage
       title={sub.name}

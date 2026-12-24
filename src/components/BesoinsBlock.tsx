@@ -1,6 +1,6 @@
 import Link from "next/link";
 import BesoinCard from "@/components/BesoinCard";
-import { besoinsAvecProduits } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 
 /** En-tête commun : label, titre, sous-titre et lien « Voir tous les besoins » (desktop, à droite). */
 export function BesoinsHeader({ h = "h2", showLink = true }: { h?: "h1" | "h2"; showLink?: boolean }) {
@@ -30,7 +30,8 @@ export function BesoinsHeader({ h = "h2", showLink = true }: { h?: "h1" | "h2"; 
 }
 
 /** Bloc « Que recherchez-vous ? » : accueil et tête de /boutique. Rail natif à 2 rangées sur mobile. */
-export default function BesoinsBlock() {
+export default async function BesoinsBlock() {
+  const { besoinsAvecProduits } = await getCatalogue();
   // Aucun besoin relié à un produit du catalogue : on n'affiche pas de cartes qui mènent à des pages vides.
   if (besoinsAvecProduits.length === 0) return null;
   return (

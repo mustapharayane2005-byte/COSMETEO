@@ -7,19 +7,20 @@ import ProductPurchase from "@/components/ProductPurchase";
 import ProductSection from "@/components/ProductSection";
 import Icon from "@/components/ui/Icon";
 import { categories } from "@/data/categories";
-import { allProducts, getProduct, getRelated } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 import { noelActif } from "@/data/site";
 
 type Props = { params: Promise<{ slug: string }> };
 
 /** Une page statique par produit du catalogue ; un slug inconnu affiche not-found.tsx. */
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const { allProducts } = await getCatalogue();
   return allProducts.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const p = getProduct(slug);
+  const p = (await getCatalogue()).getProduct(slug);
   if (!p) return { title: "Produit introuvable" };
   const title = p.brand ? `${p.name} — ${p.brand}` : p.name;
   return {
@@ -38,6 +39,7 @@ const summary =
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
+  const { getProduct, getRelated } = await getCatalogue();
   const p = getProduct(slug);
   if (!p) notFound();
 

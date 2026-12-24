@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getProduct } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 import { formatPrice } from "@/lib/format";
 
 export const alt = "Produit COSMETEO";
@@ -9,7 +9,7 @@ export const contentType = "image/png";
 /** Image de partage générée à partir des données produit (marque, nom, prix). */
 export default async function OgImage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const p = getProduct(slug);
+  const p = (await getCatalogue()).getProduct(slug);
 
   return new ImageResponse(
     (

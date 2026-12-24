@@ -5,10 +5,10 @@ import FilteredProductGrid from "@/components/FilteredProductGrid";
 import NoelImage from "@/components/NoelImage";
 import PageShell from "@/components/PageShell";
 import { cadeauxActif } from "@/data/noel";
-import { cadeauxProducts } from "@/data/products";
+import { getCatalogue } from "@/data/products";
 
-/** Régénération horaire : la page redirige vers /boutique dès que le thème de Noël est terminé. */
-export const revalidate = 3600;
+/** Régénération toutes les minutes : la page redirige vers /boutique dès que le thème de Noël est terminé. */
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: { absolute: "Idées cadeaux de Noël | Cosméteo" },
@@ -16,8 +16,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/cadeaux" },
 };
 
-export default function Page() {
-  if (!cadeauxActif()) redirect("/boutique");
+export default async function Page() {
+  if (!(await cadeauxActif())) redirect("/boutique");
+  const { cadeauxProducts } = await getCatalogue();
   return (
     <PageShell>
       <section className="container pb-[clamp(56px,8vw,112px)] pt-6 md:pt-10">
