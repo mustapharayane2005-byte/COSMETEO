@@ -1,4 +1,4 @@
-import { numeroInternational } from "@/lib/admin/orders";
+import { compteDansCA, numeroInternational } from "@/lib/admin/orders";
 import { jourLocal, jours, type Periode } from "@/lib/admin/periode";
 
 export type CommandeStat = {
@@ -14,12 +14,12 @@ export type ProduitStat = { id: string; name: string; brand: string | null; pric
 export type Stats = {
   nbCommandes: number;
   nbAnnulees: number;
-  /** Chiffre d'affaires : somme des totaux de toutes les commandes sauf les annulées (statut « cancelled »). */
+  /** Chiffre d'affaires : commandes non annulées dont le paiement n'est ni remboursé ni échoué. */
   ca: number;
   paye: number;
   aEncaisser: number;
-  /** Commandes non annulées remboursées ou au paiement échoué. */
-  autresPaiements: number;
+  /** Commandes non annulées remboursées ou au paiement échoué : hors chiffre d'affaires, affichées à part. */
+  remboursees: { n: number; montant: number };
   panierMoyen: number | null;
   parStatut: Record<string, number>;
   nouveaux: number;
@@ -30,11 +30,13 @@ export type Stats = {
 };
 
 /**
- * Chiffres de la période. Le chiffre d'affaires exclut uniquement les commandes annulées ; « payé » = payment_status paid,
- * « à encaisser » = payment_status unpaid. `acheteursAvant` : numéros (format international) ayant déjà acheté avant la période.
+ * Chiffres de la période. Le chiffre d'affaires, le panier moyen, les classements et les clients excluent les commandes annulées
+ * (status cancelled) et celles remboursées ou échouées (payment_status refunded / failed) ; ces dernières sont comptées à part.
+ * « payé » = payment_status paid, « à encaisser » = unpaid. `acheteursAvant` : numéros (format international) ayant déjà acheté avant la période.
  */
 export function calculerStats(commandes: CommandeStat[], acheteursAvant: Set<string>, produits: ProduitStat[], p: Periode): Stats {
-  const valides = commandes.filter((c) => c.status !== "cancelled");
+  const valides = commandes.filter(compteDansCA);
+  const remboursees = commandes.filter((c) => c.status !== "cancelled" && !compteDansCA(c));
   const somme = (l: CommandeStat[]) => l.reduce((n, c) => n + c.total_xof, 0);
   const ca = somme(valides);
   const paye = somme(valides.filter((c) => c.payment_status === "paid"));
@@ -74,11 +76,11 @@ export function calculerStats(commandes: CommandeStat[], acheteursAvant: Set<str
 
   return {
     nbCommandes: commandes.length,
-    nbAnnulees: commandes.length - valides.length,
+    nbAnnulees: commandes.filter((c) => c.status === "cancelled").length,
     ca,
     paye,
     aEncaisser,
-    autresPaiements: ca - paye - aEncaisser,
+    remboursees: { n: remboursees.length, montant: somme(remboursees) },
     panierMoyen: valides.length > 0 ? Math.round(ca / valides.length) : null,
     parStatut,
     nouveaux,

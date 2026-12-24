@@ -43,7 +43,7 @@ export default async function TableauDeBordPage({ searchParams }: Props) {
           .order("id")
           .range(x, y),
       ),
-      lirePages<{ phone: string }>((x, y) => supabase.from("orders").select("phone").lt("created_at", periode.debutISO).neq("status", "cancelled").order("created_at").order("id").range(x, y)),
+      lirePages<{ phone: string }>((x, y) => supabase.from("orders").select("phone").lt("created_at", periode.debutISO).neq("status", "cancelled").not("payment_status", "in", "(refunded,failed)").order("created_at").order("id").range(x, y)),
       lirePages<ProduitStat>((x, y) => supabase.from("products").select("id, name, brand, price_xof, stock, is_active").order("name").order("id").range(x, y)),
       supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "new").lt("created_at", il24h),
     ]);
@@ -106,13 +106,20 @@ export default async function TableauDeBordPage({ searchParams }: Props) {
 
       <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Chiffre label="Commandes" valeur={String(s.nbCommandes)} aide={s.nbAnnulees > 0 ? `dont ${s.nbAnnulees} annulée${s.nbAnnulees > 1 ? "s" : ""}` : undefined} />
-        <Chiffre label="Chiffre d'affaires" valeur={formatPrice(s.ca)} aide="hors commandes annulées" />
+        <Chiffre label="Chiffre d'affaires" valeur={formatPrice(s.ca)} aide="hors annulées, remboursées et échouées" />
         <Chiffre label="Payé" valeur={formatPrice(s.paye)} />
-        <Chiffre label="À encaisser" valeur={formatPrice(s.aEncaisser)} aide={s.autresPaiements > 0 ? `+ ${formatPrice(s.autresPaiements)} remboursé ou échoué` : undefined} />
+        <Chiffre label="À encaisser" valeur={formatPrice(s.aEncaisser)} />
         <Chiffre label="Panier moyen" valeur={s.panierMoyen == null ? "—" : formatPrice(s.panierMoyen)} />
         <Chiffre label="Nouveaux clients" valeur={String(s.nouveaux)} aide="premier achat sur la période" />
         <Chiffre label="Clients récurrents" valeur={String(s.recurrents)} aide="avaient déjà acheté avant" />
       </ul>
+
+      <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 rounded-xl bg-white px-4 py-3 text-sm shadow-sm">
+        <span className="font-medium">Remboursées / échouées (hors chiffre d&apos;affaires)</span>
+        <span>
+          <strong>{s.remboursees.n}</strong> commande{s.remboursees.n > 1 ? "s" : ""} · <strong>{formatPrice(s.remboursees.montant)}</strong>
+        </span>
+      </p>
 
       <section aria-label="Commandes par statut" className="mt-6">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-[#5b564e]">Commandes par statut</h2>
@@ -194,7 +201,7 @@ export default async function TableauDeBordPage({ searchParams }: Props) {
 
       <section aria-label="Exports" className="mt-6 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-[#5b564e]">Exports Excel (CSV)</h2>
-        <p className="mt-1 text-xs text-[#5b564e]">Commandes et lignes : période affichée ({periode.libelle}). Clients et produits : tout.</p>
+        <p className="mt-1 text-xs text-[#5b564e]">Commandes et lignes : période affichée ({periode.libelle}), hors annulées, remboursées et échouées. Clients et produits : tout.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
           <a href={`/admin/export/commandes?${exportPeriode}`} download className={lienExport}>
             Commandes
@@ -209,6 +216,12 @@ export default async function TableauDeBordPage({ searchParams }: Props) {
             Produits
           </a>
         </div>
+        <p className="mt-3 text-xs text-[#5b564e]">
+          Besoin de tout voir ?{" "}
+          <a href={`/admin/export/commandes?${exportPeriode}&inclure=tout`} download className="underline underline-offset-4">
+            Commandes avec annulées, remboursées et échouées
+          </a>
+        </p>
       </section>
     </>
   );

@@ -54,6 +54,9 @@ export function numeroInternational(phone: string): string {
   return d;
 }
 
+/** Une commande compte dans le chiffre d'affaires, le panier moyen, les classements et le total dépensé : ni annulée, ni remboursée, ni au paiement échoué. */
+export const compteDansCA = (o: { status: string; payment_status: string }) => o.status !== "cancelled" && o.payment_status !== "refunded" && o.payment_status !== "failed";
+
 export const dateCommande = (iso: string) =>
   new Date(iso).toLocaleString("fr-FR", { timeZone: "Africa/Porto-Novo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 

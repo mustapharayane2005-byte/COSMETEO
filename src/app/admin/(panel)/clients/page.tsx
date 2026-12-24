@@ -18,7 +18,7 @@ export default async function ClientsPage({ searchParams }: Props) {
     return <p role="alert" className="rounded-2xl bg-white p-6 text-[#b3261e]">Lecture des clients impossible. Reconnectez-vous puis réessayez.</p>;
   }
 
-  // Regroupement par numéro de téléphone (format international), total dépensé hors commandes annulées : voir lib/admin/clients.ts.
+  // Regroupement par numéro de téléphone (format international), total dépensé hors commandes annulées, remboursées ou échouées : voir lib/admin/clients.ts.
   const liste = regrouperClients(commandes).filter((c) => correspond(c.nom, c.phone, q));
 
   return (
@@ -31,7 +31,7 @@ export default async function ClientsPage({ searchParams }: Props) {
         </button>
       </form>
       <p className="mt-4 text-sm text-[#5b564e]">
-        {liste.length} client{liste.length > 1 ? "s" : ""} · total dépensé hors commandes annulées
+        {liste.length} client{liste.length > 1 ? "s" : ""} · total dépensé hors annulées, remboursées ou échouées
       </p>
 
       {liste.length === 0 ? (
