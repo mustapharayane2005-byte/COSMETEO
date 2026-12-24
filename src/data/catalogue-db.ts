@@ -1,6 +1,7 @@
 import { categories } from "@/data/categories";
 import type { Colonne } from "@/data/taxonomie";
 import { createCatalogueClient } from "@/lib/supabase/server";
+import raw from "./products.json";
 
 /** Un produit sous la forme de src/data/products.json (colonne `stock` : « disponible » ou « indisponible »). */
 export type CatalogueEntry = {
@@ -48,6 +49,9 @@ type ProductRow = {
 const liste = (v: string[] | string | null | undefined): string[] =>
   (Array.isArray(v) ? v : typeof v === "string" ? v.split("|") : []).map((s) => s.trim()).filter(Boolean);
 
+/** Photo actuelle du site (products.json), utilisée tant que la base n'a pas d'image_url. */
+const imageActuelle = new Map((raw as CatalogueEntry[]).map((e) => [e.slug, e.image]));
+
 const ordreFamille = new Map(categories.map((c, i) => [c.slug, i]));
 const cmp = (a: string, b: string) => a.localeCompare(b, "fr", { sensitivity: "base" });
 
@@ -76,7 +80,7 @@ function toEntry(r: ProductRow, slugParCategorie: Map<string, string>): Catalogu
     ...(r.old_price_xof != null && { oldPrice: r.old_price_xof }),
     stock: r.stock === 0 ? "indisponible" : "disponible",
     ...(r.description && { description: r.description }),
-    ...(r.image_url && { image: r.image_url }),
+    ...((r.image_url ?? imageActuelle.get(r.slug)) && { image: (r.image_url ?? imageActuelle.get(r.slug))! }),
     ...(r.badge && { badge: r.badge }),
     ...(aTags && { tags }),
     ...(r.to_verify && aTags && { tagsAVerifier: true }),

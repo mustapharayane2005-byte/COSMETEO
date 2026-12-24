@@ -8,7 +8,7 @@ const DUREE = noelActif() ? 1200 : 2000;
  * Lu avant le premier rendu : une seule fois par visite (sessionStorage « splash-vu »).
  * Le retrait visuel est 100 % CSS ; ce script ne fait que lever le blocage du scroll (filet CSS en plus).
  */
-export const splashScript = `(function(){var h=document.documentElement;try{if(sessionStorage.getItem("splash-vu")){h.classList.add("splash-off");return}sessionStorage.setItem("splash-vu","1")}catch(e){}h.classList.add("splash-on");setTimeout(function(){h.classList.remove("splash-on");var s=document.getElementById("splash");if(s)s.setAttribute("aria-hidden","true")},${DUREE})})()`;
+export const splashScript = `(function(){var h=document.documentElement;if(location.pathname.indexOf("/admin")===0){h.classList.add("splash-off");return}try{if(sessionStorage.getItem("splash-vu")){h.classList.add("splash-off");return}sessionStorage.setItem("splash-vu","1")}catch(e){}h.classList.add("splash-on");setTimeout(function(){h.classList.remove("splash-on");var s=document.getElementById("splash");if(s)s.setAttribute("aria-hidden","true")},${DUREE})})()`;
 
 const AMPOULES = 8;
 

@@ -15,6 +15,6 @@ export function createCatalogueClient(): SupabaseClient | null {
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     // Lecture mise en cache par Next et renouvelée toutes les 60 s (pages statiques régénérées).
-    global: { fetch: (input, init) => fetch(input, { ...init, next: { revalidate: REVALIDATE_SECONDS } }) },
+    global: { fetch: (input, init) => fetch(input, { ...init, next: { revalidate: REVALIDATE_SECONDS, tags: ["catalogue"] } }) },
   });
 }

@@ -16,7 +16,7 @@ export default function MobileDock() {
   const { count, openCart } = useCart();
   const pathname = usePathname();
   // la fiche produit a sa propre barre d'ajout au panier
-  if (pathname.startsWith("/produit/")) return null;
+  if (pathname.startsWith("/produit/") || pathname.startsWith("/admin")) return null;
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
   const cls = (active: boolean) =>
     `relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
